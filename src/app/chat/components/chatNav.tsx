@@ -10,6 +10,8 @@ import {
 } from "@heroicons/react/24/solid";
 import {
   ChatBubbleLeftRightIcon,
+  CheckIcon,
+  PencilSquareIcon,
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
@@ -18,6 +20,8 @@ import { isBefore, isToday, subDays } from "date-fns";
 import toast from "react-hot-toast";
 import { redirect, RedirectType } from "next/navigation";
 import DeleteChat from "@/app/actions/deleteChat";
+import UpdateChat from "@/app/actions/updateChat";
+import IsTitleUsed from "@/app/actions/isTitleUsed";
 
 export const ChatNav = ({
   currentUser,
@@ -28,8 +32,9 @@ export const ChatNav = ({
 }) => {
   // TODO set to false if more than 1 chat in the list?
   const [hidden, setHidden] = useState(true);
-  const [slug, setSlug] = useState("");
+  const [selectedSlug, setSelectedSlug] = useState("");
   const [showDelete, setShowDelete] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
 
   const [sortedChats, setSortedChats] = useState<ISortedChats[]>([]);
 
@@ -76,7 +81,7 @@ export const ChatNav = ({
   }, [allChats, sortChats]);
 
   const handleClick = (selectedChatSlug: string) => {
-    setSlug(selectedChatSlug);
+    setSelectedSlug(selectedChatSlug);
     queryParams.append("slug", selectedChatSlug);
     router.push(`/chat/${selectedChatSlug}`, { scroll: false });
   };
@@ -93,9 +98,73 @@ export const ChatNav = ({
     setSortedChats((prev) =>
       prev.map((group) => ({
         ...group,
-        chats: group.chats.filter((chat) => chat.slug !== slug),
+        chats: group.chats.filter((chat) => chat.slug !== selectedSlug),
       })),
     );
+  };
+
+  const handleTitleUpdate = async (form: FormData) => {
+    const updatedTitle = form.get("title")?.toString();
+
+    if (!updatedTitle) {
+      return;
+    }
+
+    const chatGroup = sortedChats.find((group) => {
+      const isChatInGroup = group.chats.some((chat) => {
+        return chat.slug === selectedSlug;
+      });
+      if (!isChatInGroup) {
+        return;
+      }
+      return group;
+    });
+
+    const chatToUpdate = chatGroup?.chats.find((chat) => chat.slug == selectedSlug);
+
+    if (!chatGroup || !chatToUpdate) {
+      toast.error("The chat could not be updated, please try again later");
+      console.error(`Chat "${selectedSlug}" could not be updated - missing in group`);
+      setShowEdit(false);
+      setSelectedSlug("");
+      return;
+    }
+
+    const isTitleUsed = await IsTitleUsed(updatedTitle);
+
+    if (isTitleUsed) {
+      toast.error("This title is already in use.");
+      setShowEdit(false);
+      setSelectedSlug("");
+      return;
+    }
+
+    const isChatUpdated = await UpdateChat({
+      fields: { slug: selectedSlug, title: updatedTitle },
+    });
+
+    if (!isChatUpdated) {
+      toast.error("The chat could not be updated, please try again later");
+      setShowEdit(false);
+      setSelectedSlug("");
+      return;
+    }
+
+    chatToUpdate.title = updatedTitle;
+
+    setSortedChats((prev) =>
+      prev.map((group) => ({
+        ...group,
+        chats: group.chats.map((chat) => {
+          return chat.slug == selectedSlug ? chatToUpdate : chat;
+        }),
+      })),
+    );
+
+    setShowEdit(false);
+    setSelectedSlug("");
+
+    return true;
   };
 
   const handleNewChat = () => {
@@ -105,6 +174,7 @@ export const ChatNav = ({
       toast.error("Please sign in to create a new chat.");
     }
   };
+
   const handleHome = () => {
     router.push(`/`);
   };
@@ -158,12 +228,12 @@ export const ChatNav = ({
                     {group.chats.map((chat) => (
                       <div key={chat.id} className="grid">
                         {/* Chat Delete Popup */}
-                        {showDelete && slug == chat.slug ? (
+                        {showDelete && selectedSlug == chat.slug ? (
                           <div className="flex col-start-1 row-start-1 z-1 flex-row place-items-center justify-between px-3 bg-gray-600 gap-2 rounded-md">
                             <p className="font-medium">Delete this chat?</p>
                             <div className="flex gap-2">
                               <button
-                                onClick={() => handleDelete(slug)}
+                                onClick={() => handleDelete(selectedSlug)}
                                 className="rounded-lg bg-blue-1 hover:bg-blue-2 text-gray-100 p-1 "
                               >
                                 Delete
@@ -174,10 +244,41 @@ export const ChatNav = ({
                             </div>
                           </div>
                         ) : null}
+                        {/* Edit Title Popup */}
+                        {showEdit && selectedSlug == chat.slug ? (
+                          <form
+                            className="group flex col-start-1 row-start-1 z-1 gap-x-0.5 flex-row place-items-center justify-between px-2 py-2 text-sm font-medium rounded-md w-full bg-gray-800"
+                            action={handleTitleUpdate}
+                          >
+                            <input
+                              className=" bg-gray-600 text-gray-100 border border-gray-500 pl-1 rounded-xs truncate text-sm font-medium w-full"
+                              defaultValue={chat.title}
+                              onChange={(e) => e.target.value}
+                              name="title"
+                            />
+                            <div className="flex gap-x-1">
+                              <button
+                                type="submit"
+                                className="rounded-lg bg-blue-1 hover:bg-blue-2 text-gray-100 p-0.5"
+                              >
+                                <CheckIcon className="h-5 w-5 text-gray-100" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowEdit(!showEdit), setSelectedSlug("");
+                                }}
+                                className="rounded-lg bg-gray-500 hover:bg-gray-600 text-gray-100 p-0.5"
+                              >
+                                <XMarkIcon className="h-5 w-5 text-gray-100" />
+                              </button>
+                            </div>
+                          </form>
+                        ) : null}
                         <div
                           className={`flex flex-row col-start-1 row-start-1 z-0 text-gray-300 hover:bg-gray-700 hover:text-white
-      group px-2 py-2 text-sm font-medium rounded-md relative space-x-2 w-[268px]
-      ${slug == chat.slug ? "bg-gray-600 text-gray-100" : "bg-gray-800"}`}
+      group px-2 py-2 text-sm font-medium rounded-md relative space-x-1 truncate
+      ${selectedSlug == chat.slug ? "bg-gray-600 text-gray-100" : "bg-gray-800"}`}
                         >
                           <p
                             className="truncate text-ellipsis cursor-pointer my-1"
@@ -185,15 +286,27 @@ export const ChatNav = ({
                           >
                             {chat.title}
                           </p>
-                          {/* TODO */}
-                          {/* <p className="hidden group-hover:block bg-gray-500 py-1 px-1 rounded-xl text-sm">
-                            Edit
-                          </p> */}
+                          <button
+                            className="hidden group-hover:block bg-blue-2 hover:bg-blue-3 py-1 px-1 rounded-xl text-sm"
+                            onClick={() => {
+                              setShowDelete(false),
+                                setShowEdit(
+                                  selectedSlug == chat.slug ? !showEdit : showEdit,
+                                ),
+                                setSelectedSlug(chat.slug);
+                            }}
+                          >
+                            <PencilSquareIcon className="h-5 w-5 text-gray-100" />
+                          </button>
                           <button
                             onClick={() => {
-                              setShowDelete(!showDelete), setSlug(chat.slug);
+                              setShowEdit(false),
+                                setShowDelete(
+                                  selectedSlug == chat.slug ? !showDelete : showDelete,
+                                ),
+                                setSelectedSlug(chat.slug);
                             }}
-                            className="hidden group-hover:block bg-blue-1 hover:bg-blue-2 rounded-xl text-sm p-1 ml-3 cursor-pointer"
+                            className="hidden group-hover:block bg-blue-1 hover:bg-blue-2 rounded-xl text-sm p-1 cursor-pointer"
                           >
                             <TrashIcon className="h-5 w-5 text-gray-100" />
                           </button>

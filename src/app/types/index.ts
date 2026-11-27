@@ -156,6 +156,7 @@ export interface ChatData {
   updatedAt: Date;
   published: boolean;
   title: string;
+  cache: string;
   repository: string;
   userId: string;
 }
@@ -195,4 +196,11 @@ export interface IPrompt {
   systemInstruction?: Contents;
   contents: Contents[];
   generationConfig: { maxOutputTokens: number };
+}
+
+export interface IUpdateChat {
+  fields: Pick<ChatData, "slug"> &
+    Partial<
+      Omit<ChatData, "slug" | "id" | "userId" | "createdAt" | "updatedAt" | "repository">
+    >;
 }

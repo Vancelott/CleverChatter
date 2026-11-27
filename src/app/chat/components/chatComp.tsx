@@ -76,7 +76,7 @@ export const ChatComp = (props: IChatComp) => {
 
         setChatSlug(chat?.slug!);
 
-        await UpdateChat(slug, cache);
+        await UpdateChat({ fields: { slug: slug, cache: cache } });
       };
       setPrompt((prev) => ({ ...prev, output: "", streamedOutput: "" }));
       create();

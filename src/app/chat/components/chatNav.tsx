@@ -197,7 +197,7 @@ export const ChatNav = ({
       >
         {/* Chat History List */}
         <div
-          className={`flex flex-col pt-2 pb-4 hover:overflow-y-scroll scrollbar-thumb-blue-5 overflow-hidden w-72 ${
+          className={`flex flex-col pt-2 pb-4 overflow-y-scroll md:hover:overflow-y-scroll scrollbar-thumb-blue-5 overflow-hidden w-72 ${
             sortedChats?.length === 0 ? "my-auto" : "items-start justify-start mb-auto"
           }`}
         >

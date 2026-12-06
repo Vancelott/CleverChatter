@@ -340,11 +340,11 @@ export const ChatComp = (props: IChatComp) => {
         {isInitial && !hideList && (
           <>
             <Suspense fallback={<Loading />}>
-              <div className="flex flex-col justify-center items-center bg-blue-00 h-screen mx-auto relative z-10">
-                <p className="font-extrabold text-5xl pb-4 whitespace-nowrap">
+              <div className="flex flex-col justify-center items-center bg-blue-00 h-screen mx-auto relative z-10 max-w-full">
+                <p className="font-extrabold text-3xl lg:text-5xl pb-4 whitespace-nowrap">
                   Your repositories
                 </p>
-                <p className="font-semibold text-xl pb-4">
+                <p className="font-semibold text-md lg:text-xl pb-4">
                   Choose a repository to prepare on
                 </p>
                 <RepoList data={repos} handleCallback={setSelectedChildRepo} />
@@ -364,7 +364,7 @@ export const ChatComp = (props: IChatComp) => {
         {(!isInitial || messages.length > 0) && (
           <>
             <Suspense fallback={<Loading />}>
-              <div className="w-full min-h-screen mx-auto flex flex-col justify-between max-w-5xl px-8 md:px-24 mb-6 mt-10">
+              <div className="w-full min-h-screen mx-auto flex flex-col justify-between max-w-5xl px-2 md:px-24 mb-6 mt-10">
                 <div className="flex justify-center">
                   {fetchingMessages ? <LoadingSpinner /> : null}
                 </div>

@@ -2,10 +2,10 @@
 
 import { prisma } from "../libs/prismadb";
 
-const UpdateMessages = async (userInput: string, aiOutput: string, chatSlug: string) => {
+const CreateMessages = async (userInput: string, aiOutput: string, chatSlug: string) => {
   try {
     if (!chatSlug) {
-      console.log("Missing chat slug in UpdateMessages.");
+      console.log("Missing chat slug in CreateMessages.");
     }
 
     const userMessage = await prisma.userMessages.create({
@@ -34,4 +34,4 @@ const UpdateMessages = async (userInput: string, aiOutput: string, chatSlug: str
   }
 };
 
-export default UpdateMessages;
+export default CreateMessages;

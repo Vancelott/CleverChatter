@@ -5,7 +5,7 @@ import { useInView } from "react-intersection-observer";
 import { RepoList } from "../components/repoList";
 import { Repository, IMessages, IChatComp } from "../../types";
 import createChat from "../../actions/createChat";
-import UpdateMessages from "../../actions/updateMessages";
+import CreateMessages from "../../actions/createMessages";
 import { useRouter } from "next/navigation";
 import GetRepoContent from "../../actions/getRepoContent";
 import Loading from "../loading";
@@ -156,7 +156,7 @@ export const ChatComp = (props: IChatComp) => {
 
   useEffect(() => {
     if (chatSlug && prompt.output.length > 0) {
-      UpdateMessages(prompt.input, prompt.output, chatSlug);
+      CreateMessages(prompt.input, prompt.output, chatSlug);
       setPrompt({ input: "", output: "", streamedOutput: "" });
     }
   }, [chatSlug, prompt.input, prompt.output]);

@@ -24,7 +24,9 @@ const GetChatCreator = async (slug: string) => {
     });
 
     if (!currentChatCreator) {
-      console.log("No currentChatCreator found.");
+      console.log(
+        `User with id: ${currentUser.id} is not creator of chat with slug: ${slug}`,
+      );
       return false;
     }
 

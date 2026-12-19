@@ -22,6 +22,7 @@ import { redirect, RedirectType } from "next/navigation";
 import DeleteChat from "@/app/actions/deleteChat";
 import UpdateChat from "@/app/actions/updateChat";
 import IsTitleUsed from "@/app/actions/isTitleUsed";
+import { isActionError } from "@/app/libs/isActionError";
 
 export const ChatNav = ({
   currentUser,
@@ -89,8 +90,8 @@ export const ChatNav = ({
   const handleDelete = async (slug: string) => {
     const isChatDeleted = await DeleteChat(slug);
 
-    if (!isChatDeleted) {
-      toast.error("The chat could not be deleted, please try again later");
+    if (isActionError(isChatDeleted)) {
+      toast.error(isChatDeleted.error);
       setShowDelete(false);
       return;
     }
@@ -110,6 +111,19 @@ export const ChatNav = ({
       return;
     }
 
+    const resetState = () => {
+      setShowEdit(false);
+      setSelectedSlug("");
+    };
+
+    const isTitleUsed = await IsTitleUsed(updatedTitle);
+
+    if (isTitleUsed) {
+      toast.error("This title is already in use.");
+      resetState();
+      return;
+    }
+
     const chatGroup = sortedChats.find((group) => {
       const isChatInGroup = group.chats.some((chat) => {
         return chat.slug === selectedSlug;
@@ -125,17 +139,7 @@ export const ChatNav = ({
     if (!chatGroup || !chatToUpdate) {
       toast.error("The chat could not be updated, please try again later");
       console.error(`Chat "${selectedSlug}" could not be updated - missing in group`);
-      setShowEdit(false);
-      setSelectedSlug("");
-      return;
-    }
-
-    const isTitleUsed = await IsTitleUsed(updatedTitle);
-
-    if (isTitleUsed) {
-      toast.error("This title is already in use.");
-      setShowEdit(false);
-      setSelectedSlug("");
+      resetState();
       return;
     }
 
@@ -143,10 +147,9 @@ export const ChatNav = ({
       fields: { slug: selectedSlug, title: updatedTitle },
     });
 
-    if (!isChatUpdated) {
-      toast.error("The chat could not be updated, please try again later");
-      setShowEdit(false);
-      setSelectedSlug("");
+    if (isActionError(isChatUpdated)) {
+      toast.error(isChatUpdated.error);
+      resetState();
       return;
     }
 
@@ -161,8 +164,7 @@ export const ChatNav = ({
       })),
     );
 
-    setShowEdit(false);
-    setSelectedSlug("");
+    resetState();
 
     return true;
   };
@@ -276,8 +278,8 @@ export const ChatNav = ({
                           </form>
                         ) : null}
                         <div
-                          className={`flex flex-row col-start-1 row-start-1 z-0 text-gray-300 hover:bg-gray-700 hover:text-white
-      group px-2 py-2 text-sm font-medium rounded-md relative space-x-1 truncate
+                          className={`flex flex-row col-start-1 justify-between row-start-1 z-0 text-gray-300 hover:bg-gray-700 hover:text-white
+      group px-2 py-2 text-sm font-medium rounded-md relative truncate
       ${selectedSlug == chat.slug ? "bg-gray-600 text-gray-100" : "bg-gray-800"}`}
                         >
                           <p
@@ -286,30 +288,38 @@ export const ChatNav = ({
                           >
                             {chat.title}
                           </p>
-                          <button
-                            className="hidden group-hover:block bg-blue-2 hover:bg-blue-3 py-1 px-1 rounded-xl text-sm"
-                            onClick={() => {
-                              setShowDelete(false),
-                                setShowEdit(
-                                  selectedSlug == chat.slug ? !showEdit : showEdit,
-                                ),
-                                setSelectedSlug(chat.slug);
-                            }}
-                          >
-                            <PencilSquareIcon className="h-5 w-5 text-gray-100" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setShowEdit(false),
-                                setShowDelete(
-                                  selectedSlug == chat.slug ? !showDelete : showDelete,
-                                ),
-                                setSelectedSlug(chat.slug);
-                            }}
-                            className="hidden group-hover:block bg-blue-1 hover:bg-blue-2 rounded-xl text-sm p-1 cursor-pointer"
-                          >
-                            <TrashIcon className="h-5 w-5 text-gray-100" />
-                          </button>
+                          <div className="flex flex-row space-x-1">
+                            <button
+                              className="hidden group-hover:block bg-blue-2 hover:bg-blue-3 py-1 px-1 rounded-xl text-sm"
+                              onClick={() => {
+                                setShowDelete(false),
+                                  // if current chat or no chat -> negate showEdit to hide/show the panel, else use showEdit (set in the above popup)
+                                  setShowEdit(
+                                    selectedSlug == chat.slug || !selectedSlug
+                                      ? !showEdit
+                                      : showEdit,
+                                  ),
+                                  setSelectedSlug(chat.slug);
+                              }}
+                            >
+                              <PencilSquareIcon className="h-5 w-5 text-gray-100" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setShowEdit(false),
+                                  // same as showEdit
+                                  setShowDelete(
+                                    selectedSlug == chat.slug || !selectedSlug
+                                      ? !showDelete
+                                      : showDelete,
+                                  ),
+                                  setSelectedSlug(chat.slug);
+                              }}
+                              className="hidden group-hover:block bg-blue-1 hover:bg-blue-2 rounded-xl text-sm p-1 cursor-pointer"
+                            >
+                              <TrashIcon className="h-5 w-5 text-gray-100" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}

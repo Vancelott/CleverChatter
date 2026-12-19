@@ -204,3 +204,6 @@ export interface IUpdateChat {
       Omit<ChatData, "slug" | "id" | "userId" | "createdAt" | "updatedAt" | "repository">
     >;
 }
+
+export type ActionError = { error: string };
+export type ServerActionResponse<T = {}> = ActionError | undefined | T;
